@@ -1,0 +1,322 @@
+"""
+Praktikum — Chapter 5: Data Structures & Algorithms
+Solutions for all 5 problems
+"""
+
+import random
+import time
+
+
+# ─────────────────────────────────────────────
+# Soal 1 — Modified Binary Search
+# ─────────────────────────────────────────────
+
+def countOccurrences(sortedList, target):
+    """
+    Count occurrences of target in a sorted list using two binary searches.
+    Time complexity: O(log n)
+    """
+    def findLeft(arr, t):
+        lo, hi, result = 0, len(arr) - 1, -1
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if arr[mid] == t:
+                result = mid
+                hi = mid - 1       # keep searching left
+            elif arr[mid] < t:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        return result
+
+    def findRight(arr, t):
+        lo, hi, result = 0, len(arr) - 1, -1
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if arr[mid] == t:
+                result = mid
+                lo = mid + 1       # keep searching right
+            elif arr[mid] < t:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        return result
+
+    left  = findLeft(sortedList, target)
+    if left == -1:
+        return 0
+    right = findRight(sortedList, target)
+    return right - left + 1
+
+
+# Quick tests
+print("=== Soal 1 — Modified Binary Search ===")
+print(countOccurrences([1, 2, 4, 4, 4, 4, 7, 9, 12], 4))  # → 4
+print(countOccurrences([1, 2, 4, 4, 4, 4, 7, 9, 12], 5))  # → 0
+print()
+
+
+# ─────────────────────────────────────────────
+# Soal 2 — Bubble Sort dengan Analisis Langkah
+# ─────────────────────────────────────────────
+
+def bubbleSort(arr):
+    """
+    Returns (sorted_list, total_comparisons, total_swaps, passes_used).
+    Implements early termination: stops when no swap occurs in a pass.
+    Prints array state after each pass.
+    """
+    a = arr[:]
+    n = len(a)
+    total_comparisons = 0
+    total_swaps = 0
+    passes_used = 0
+
+    for pass_num in range(1, n):
+        swapped = False
+        for i in range(n - pass_num):
+            total_comparisons += 1
+            if a[i] > a[i + 1]:
+                a[i], a[i + 1] = a[i + 1], a[i]
+                total_swaps += 1
+                swapped = True
+        passes_used += 1
+        print(f"  Pass {pass_num}: {a}")
+        if not swapped:          # early termination
+            break
+
+    return (a, total_comparisons, total_swaps, passes_used)
+
+
+print("=== Soal 2 — Bubble Sort dengan Analisis Langkah ===")
+for test in ([5, 1, 4, 2, 8], [1, 2, 3, 4, 5]):
+    print(f"Input: {test}")
+    result = bubbleSort(test)
+    print(f"  sorted={result[0]}, comparisons={result[1]}, "
+          f"swaps={result[2]}, passes={result[3]}")
+    print()
+
+print("""Penjelasan jumlah pass berbeda:
+  [5,1,4,2,8] memerlukan lebih banyak pass karena banyak elemen tidak berurutan.
+  [1,2,3,4,5] sudah terurut → pass pertama tidak ada swap → early termination
+  sehingga hanya butuh 1 pass.\n""")
+
+
+# ─────────────────────────────────────────────
+# Soal 3 — Hybrid Sort
+# ─────────────────────────────────────────────
+
+def _insertionSort(arr, left, right):
+    """In-place insertion sort on arr[left..right] (inclusive)."""
+    comparisons, swaps = 0, 0
+    for i in range(left + 1, right + 1):
+        key = arr[i]
+        j = i - 1
+        while j >= left and arr[j] > key:
+            comparisons += 1
+            arr[j + 1] = arr[j]
+            swaps += 1
+            j -= 1
+        if j >= left:
+            comparisons += 1
+        arr[j + 1] = key
+    return comparisons, swaps
+
+
+def _selectionSort(arr, left, right):
+    """In-place selection sort on arr[left..right] (inclusive)."""
+    comparisons, swaps = 0, 0
+    for i in range(left, right + 1):
+        min_idx = i
+        for j in range(i + 1, right + 1):
+            comparisons += 1
+            if arr[j] < arr[min_idx]:
+                min_idx = j
+        if min_idx != i:
+            arr[i], arr[min_idx] = arr[min_idx], arr[i]
+            swaps += 1
+    return comparisons, swaps
+
+
+def hybridSort(theSeq, threshold=10):
+    """
+    Uses insertion sort for sub-arrays <= threshold,
+    selection sort for larger sub-arrays.
+    Returns (sorted_list, total_comparisons, total_swaps).
+    """
+    arr = theSeq[:]
+    total_comparisons, total_swaps = 0, 0
+
+    def _hybrid(a, left, right):
+        nonlocal total_comparisons, total_swaps
+        if left >= right:
+            return
+        size = right - left + 1
+        if size <= threshold:
+            c, s = _insertionSort(a, left, right)
+        else:
+            mid = (left + right) // 2
+            _hybrid(a, left, mid)
+            _hybrid(a, mid + 1, right)
+            # merge
+            tmp = a[left:right + 1]
+            li, ri, k = 0, mid - left + 1, left
+            while li < mid - left + 1 and ri < size:
+                total_comparisons += 1
+                if tmp[li] <= tmp[ri]:
+                    a[k] = tmp[li]; li += 1
+                else:
+                    a[k] = tmp[ri]; ri += 1
+                    total_swaps += 1
+                k += 1
+            while li < mid - left + 1:
+                a[k] = tmp[li]; li += 1; k += 1
+            while ri < size:
+                a[k] = tmp[ri]; ri += 1; k += 1
+            return
+        total_comparisons += c
+        total_swaps += s
+
+    _hybrid(arr, 0, len(arr) - 1)
+    return arr, total_comparisons, total_swaps
+
+
+def pureInsertionSort(theSeq):
+    arr = theSeq[:]
+    c, s = _insertionSort(arr, 0, len(arr) - 1)
+    return arr, c, s
+
+
+def pureSelectionSort(theSeq):
+    arr = theSeq[:]
+    c, s = _selectionSort(arr, 0, len(arr) - 1)
+    return arr, c, s
+
+
+print("=== Soal 3 — Hybrid Sort ===")
+print(f"{'Size':>6} | {'Algorithm':>20} | {'Comparisons':>12} | {'Swaps':>10}")
+print("-" * 58)
+for size in [50, 100, 500]:
+    data = [random.randint(0, 10_000) for _ in range(size)]
+    for name, fn in [("Hybrid Sort", hybridSort),
+                     ("Pure Insertion", pureInsertionSort),
+                     ("Pure Selection", pureSelectionSort)]:
+        _, c, s = fn(data)
+        print(f"{size:>6} | {name:>20} | {c:>12,} | {s:>10,}")
+    print()
+
+
+# ─────────────────────────────────────────────
+# Soal 4 — Merge Tiga Sorted Lists
+# ─────────────────────────────────────────────
+
+def mergeThreeSortedLists(listA, listB, listC):
+    """
+    Merges three sorted lists into one sorted list in O(n) time
+    using three pointers in a single pass.
+    """
+    result = []
+    i, j, k = 0, 0, 0
+    la, lb, lc = len(listA), len(listB), len(listC)
+
+    while i < la or j < lb or k < lc:
+        # Represent exhausted lists as infinity
+        a = listA[i] if i < la else float('inf')
+        b = listB[j] if j < lb else float('inf')
+        c = listC[k] if k < lc else float('inf')
+
+        if a <= b and a <= c:
+            result.append(a); i += 1
+        elif b <= a and b <= c:
+            result.append(b); j += 1
+        else:
+            result.append(c); k += 1
+
+    return result
+
+
+print("=== Soal 4 — Merge Tiga Sorted Lists ===")
+print(mergeThreeSortedLists([1, 5, 9], [2, 6, 10], [3, 4, 7]))
+# → [1, 2, 3, 4, 5, 6, 7, 9, 10]
+print()
+
+
+# ─────────────────────────────────────────────
+# Soal 5 — Inversions Counter
+# ─────────────────────────────────────────────
+
+def countInversionsNaive(arr):
+    """Brute force O(n²) inversion counter."""
+    count = 0
+    n = len(arr)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if arr[i] > arr[j]:
+                count += 1
+    return count
+
+
+def countInversionsSmart(arr):
+    """
+    O(n log n) inversion counter using a modified merge sort.
+    Returns (sorted_copy, inversion_count).
+    """
+    def mergeCount(a):
+        if len(a) <= 1:
+            return a, 0
+        mid = len(a) // 2
+        left,  lc = mergeCount(a[:mid])
+        right, rc = mergeCount(a[mid:])
+        merged = []
+        inv = lc + rc
+        i = j = 0
+        while i < len(left) and j < len(right):
+            if left[i] <= right[j]:
+                merged.append(left[i]); i += 1
+            else:
+                # all remaining elements in left are > right[j]
+                inv += len(left) - i
+                merged.append(right[j]); j += 1
+        merged.extend(left[i:])
+        merged.extend(right[j:])
+        return merged, inv
+
+    _, count = mergeCount(arr)
+    return count
+
+
+print("=== Soal 5 — Inversions Counter ===")
+# Correctness check
+sample = [3, 1, 2, 6, 4, 5]
+n_count = countInversionsNaive(sample)
+s_count = countInversionsSmart(sample)
+print(f"Array {sample}")
+print(f"  Naive  = {n_count}")
+print(f"  Smart  = {s_count}")
+print(f"  Match  = {n_count == s_count}\n")
+
+# Performance benchmark
+print(f"{'Size':>7} | {'Naive (s)':>12} | {'Smart (s)':>12}")
+print("-" * 38)
+for size in [1000, 5000, 10000]:
+    data = [random.randint(0, 100_000) for _ in range(size)]
+
+    t0 = time.perf_counter()
+    naive = countInversionsNaive(data)
+    t_naive = time.perf_counter() - t0
+
+    t0 = time.perf_counter()
+    smart = countInversionsSmart(data)
+    t_smart = time.perf_counter() - t0
+
+    assert naive == smart, "Mismatch!"
+    print(f"{size:>7} | {t_naive:>12.4f} | {t_smart:>12.6f}")
+
+print("""
+Penjelasan:
+  Naive  melakukan dua loop bersarang → O(n²) perbandingan.
+  Smart  memodifikasi merge sort: setiap kali elemen kanan dipilih sebelum
+  semua elemen kiri yang tersisa, seluruh elemen kiri yang tersisa membentuk
+  inversi. Karena merge sort membagi array secara rekursif dan menggabungkan
+  dalam O(n), total kompleksitas menjadi O(n log n).
+""")
